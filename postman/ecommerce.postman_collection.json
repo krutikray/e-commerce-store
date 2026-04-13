@@ -112,7 +112,7 @@
           ]
         },
         {
-          "name": "Get Cart — 404 Unknown Cart",
+          "name": "Get Cart - 404 Unknown Cart",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/cart/does-not-exist",
@@ -129,7 +129,7 @@
           ]
         },
         {
-          "name": "Add Item — Wireless Headphones (p1) x2",
+          "name": "Add Item - Wireless Headphones (p1) x2",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -138,7 +138,7 @@
               "mode": "raw",
               "raw": "{\n  \"productId\": \"p1\",\n  \"quantity\": 2\n}"
             },
-            "description": "Add 2× Wireless Headphones ($79.99 each). If p1 is already in the cart, quantity is incremented."
+            "description": "Add 2x Wireless Headphones ($79.99 each). If p1 is already in the cart, quantity is incremented."
           },
           "response": [
             {
@@ -151,7 +151,7 @@
           ]
         },
         {
-          "name": "Add Item — USB-C Hub (p3) x1",
+          "name": "Add Item - USB-C Hub (p3) x1",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -160,7 +160,7 @@
               "mode": "raw",
               "raw": "{\n  \"productId\": \"p3\",\n  \"quantity\": 1\n}"
             },
-            "description": "Add 1× USB-C Hub ($34.99)."
+            "description": "Add 1x USB-C Hub ($34.99)."
           },
           "response": [
             {
@@ -173,7 +173,7 @@
           ]
         },
         {
-          "name": "Add Item — 400 Invalid Quantity",
+          "name": "Add Item - 400 Invalid Quantity",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -195,7 +195,29 @@
           ]
         },
         {
-          "name": "Add Item — 400 Insufficient Stock",
+          "name": "Add Item - 400 Missing productId",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/cart/{{cartId}}/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 1\n}"
+            },
+            "description": "Demonstrates 400 when productId is missing or empty from the request body."
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"error\": \"productId is required and must be a string\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Add Item - 400 Insufficient Stock",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -217,7 +239,7 @@
           ]
         },
         {
-          "name": "Add Item — 404 Unknown Product",
+          "name": "Add Item - 404 Unknown Product",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -239,7 +261,29 @@
           ]
         },
         {
-          "name": "Remove Item — p3 from Cart",
+          "name": "Add Item - 404 Cart Not Found",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/cart/does-not-exist/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"p1\",\n  \"quantity\": 1\n}"
+            },
+            "description": "Demonstrates 404 when the cartId does not exist in the store."
+          },
+          "response": [
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"error\": \"Cart not found\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remove Item - p3 from Cart",
           "request": {
             "method": "DELETE",
             "url": "{{baseUrl}}/api/cart/{{cartId}}/items/p3",
@@ -263,11 +307,11 @@
           ]
         },
         {
-          "name": "Remove Item — 404 Item Not in Cart",
+          "name": "Remove Item - 404 Item Not in Cart",
           "request": {
             "method": "DELETE",
             "url": "{{baseUrl}}/api/cart/{{cartId}}/items/p99",
-            "description": "Demonstrates 404 when trying to remove a product that isn't in the cart."
+            "description": "Demonstrates 404 when trying to remove a product that is not in the cart."
           },
           "response": [
             {
@@ -276,6 +320,23 @@
               "code": 404,
               "header": [{ "key": "Content-Type", "value": "application/json" }],
               "body": "{\n  \"error\": \"Item not found in cart\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remove Item - 404 Cart Not Found",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/cart/does-not-exist/items/p1",
+            "description": "Demonstrates 404 when the cartId does not exist in the store."
+          },
+          "response": [
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"error\": \"Cart not found\"\n}"
             }
           ]
         }
@@ -302,7 +363,7 @@
           ]
         },
         {
-          "name": "Update Config — Set nthOrder=1 for quick testing",
+          "name": "Update Config - Set nthOrder=1 for quick testing",
           "request": {
             "method": "PATCH",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -311,7 +372,7 @@
               "mode": "raw",
               "raw": "{\n  \"nthOrder\": 1,\n  \"discountPercent\": 10\n}"
             },
-            "description": "Sets nthOrder=1 so every order qualifies. Good for testing. Change to nthOrder=5 to restore default. Both fields are optional — send only what you want to change."
+            "description": "Sets nthOrder=1 so every order qualifies. Good for testing. Change to nthOrder=5 to restore default. Both fields are optional - send only what you want to change."
           },
           "response": [
             {
@@ -324,7 +385,7 @@
           ]
         },
         {
-          "name": "Update Config — 400 Invalid nthOrder",
+          "name": "Update Config - 400 Invalid nthOrder",
           "request": {
             "method": "PATCH",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -346,7 +407,7 @@
           ]
         },
         {
-          "name": "Update Config — 400 Invalid discountPercent",
+          "name": "Update Config - 400 Invalid discountPercent",
           "request": {
             "method": "PATCH",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -355,7 +416,7 @@
               "mode": "raw",
               "raw": "{\n  \"discountPercent\": 150\n}"
             },
-            "description": "Demonstrates 400 when discountPercent is outside 1–100 range."
+            "description": "Demonstrates 400 when discountPercent is outside 1-100 range."
           },
           "response": [
             {
@@ -368,7 +429,7 @@
           ]
         },
         {
-          "name": "Update Config — 400 Empty Body",
+          "name": "Update Config - 400 Empty Body",
           "request": {
             "method": "PATCH",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -465,7 +526,7 @@
       "name": "Orders",
       "item": [
         {
-          "name": "Checkout — Without Discount",
+          "name": "Checkout - Without Discount",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -487,7 +548,7 @@
           ]
         },
         {
-          "name": "Checkout — With Discount Code",
+          "name": "Checkout - With Discount Code",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -496,7 +557,7 @@
               "mode": "raw",
               "raw": "{\n  \"cartId\": \"{{cartId}}\",\n  \"discountCode\": \"{{discountCode}}\"\n}"
             },
-            "description": "Checkout using the code saved by 'Generate Discount Code'. discountAmount = Math.floor(subtotal × discountPercent / 100). Code is marked used and cannot be reused."
+            "description": "Checkout using the code saved by 'Generate Discount Code'. discountAmount = Math.floor(subtotal x discountPercent / 100). Code is marked used and cannot be reused."
           },
           "response": [
             {
@@ -509,7 +570,7 @@
           ]
         },
         {
-          "name": "Checkout — 400 Empty Cart",
+          "name": "Checkout - 400 Empty Cart",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -531,7 +592,7 @@
           ]
         },
         {
-          "name": "Checkout — 404 Cart Not Found",
+          "name": "Checkout - 404 Cart Not Found",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -553,7 +614,7 @@
           ]
         },
         {
-          "name": "Checkout — 400 Invalid Discount Code",
+          "name": "Checkout - 400 Invalid Discount Code",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -575,7 +636,7 @@
           ]
         },
         {
-          "name": "Checkout — 400 Already Used Discount Code",
+          "name": "Checkout - 400 Already Used Discount Code",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -584,7 +645,7 @@
               "mode": "raw",
               "raw": "{\n  \"cartId\": \"{{cartId}}\",\n  \"discountCode\": \"{{discountCode}}\"\n}"
             },
-            "description": "Demonstrates 400 when the code has already been used in a previous checkout. Run 'Checkout — With Discount Code' first, then run this."
+            "description": "Demonstrates 400 when the code has already been used in a previous checkout. Run 'Checkout - With Discount Code' first, then run this."
           },
           "response": [
             {
