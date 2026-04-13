@@ -1,5 +1,5 @@
 /**
- * Order service — business logic for the checkout flow.
+ * Order service - business logic for the checkout flow.
  *
  * Checkout is the most critical write path:
  *   1. Validate cart and optional discount code.
@@ -22,8 +22,8 @@ import { computeCartSubtotal, getCart } from './cartService';
  *
  * @param cartId       The cart to check out. The cart is deleted on success.
  * @param discountCode Optional discount code to apply.
- * @throws {AppError} 404 — cart not found.
- * @throws {AppError} 400 — cart is empty, or discount code is invalid/used.
+ * @throws {AppError} 404 - cart not found.
+ * @throws {AppError} 400 - cart is empty, or discount code is invalid/used.
  * @returns The completed Order.
  */
 export function checkout(cartId: string, discountCode?: string): Order {

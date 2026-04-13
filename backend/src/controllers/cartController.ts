@@ -1,5 +1,5 @@
 /**
- * Cart controller — handles HTTP concerns for cart endpoints.
+ * Cart controller - handles HTTP concerns for cart endpoints.
  *
  * Controllers are thin: they parse the request, delegate to the service layer,
  * and format the response. No business logic lives here.
@@ -11,19 +11,19 @@ import { Request, Response } from 'express';
 import * as cartService from '../services/cartService';
 import { store } from '../store/inMemoryStore';
 
-/** POST /api/cart — create a new cart */
+/** POST /api/cart - create a new cart */
 export async function createCart(req: Request, res: Response): Promise<void> {
   const cart = cartService.createCart();
   res.status(201).json({ cartId: cart.id });
 }
 
-/** GET /api/cart/:cartId — view cart with computed line totals */
+/** GET /api/cart/:cartId - view cart with computed line totals */
 export async function getCart(req: Request, res: Response): Promise<void> {
   const cart = cartService.getCart(req.params.cartId);
   res.json(formatCart(cart));
 }
 
-/** POST /api/cart/:cartId/items — add or increment a product */
+/** POST /api/cart/:cartId/items - add or increment a product */
 export async function addItem(req: Request, res: Response): Promise<void> {
   const { productId, quantity } = req.body as { productId: unknown; quantity: unknown };
 
@@ -44,7 +44,7 @@ export async function addItem(req: Request, res: Response): Promise<void> {
   res.json(formatCart(cart));
 }
 
-/** DELETE /api/cart/:cartId/items/:productId — remove a product from cart */
+/** DELETE /api/cart/:cartId/items/:productId - remove a product from cart */
 export async function removeItem(req: Request, res: Response): Promise<void> {
   const cart = cartService.removeItemFromCart(
     req.params.cartId,

@@ -1,5 +1,5 @@
 /**
- * Shared cart ID context — ensures all components (Nav, pages) react to
+ * Shared cart ID context - ensures all components (Nav, pages) react to
  * the same cartId state instead of maintaining separate localStorage reads.
  *
  * @author Krutik Raythatha

@@ -12,7 +12,7 @@
 export const config = {
   PORT: parseInt(process.env.PORT ?? '3000', 10),
 
-  /** Default discount business config — seeded into the store on startup. */
+  /** Default discount business config - seeded into the store on startup. */
   DEFAULTS: {
     NTH_ORDER: 5,
     DISCOUNT_PERCENT: 10,

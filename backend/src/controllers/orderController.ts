@@ -1,5 +1,5 @@
 /**
- * Order controller — handles HTTP concerns for the checkout endpoint.
+ * Order controller - handles HTTP concerns for the checkout endpoint.
  *
  * @author Krutik Raythatha
  */
@@ -7,7 +7,7 @@
 import { Request, Response } from 'express';
 import * as orderService from '../services/orderService';
 
-/** POST /api/orders/checkout — checkout a cart and place an order */
+/** POST /api/orders/checkout - checkout a cart and place an order */
 export async function checkout(req: Request, res: Response): Promise<void> {
   const { cartId, discountCode } = req.body as {
     cartId: unknown;

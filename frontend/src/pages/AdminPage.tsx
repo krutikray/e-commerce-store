@@ -1,5 +1,5 @@
 /**
- * Admin panel — config editor, discount code generation, stats dashboard.
+ * Admin panel - config editor, discount code generation, stats dashboard.
  *
  * @author Krutik Raythatha
  */
@@ -265,8 +265,8 @@ function GenerateDiscountSection() {
               ? 'border-zinc-200 bg-zinc-50 text-zinc-700'
               : 'border-red-200 bg-red-50 text-red-700',
           ].join(' ')}>
-            {isAlreadyGenerated && <span className="font-medium">Already generated — </span>}
-            {isConditionNotMet && <span className="font-medium">Not yet qualifying — </span>}
+            {isAlreadyGenerated && <span className="font-medium">Already generated - </span>}
+            {isConditionNotMet && <span className="font-medium">Not yet qualifying - </span>}
             {generateDiscountError instanceof ApiRequestError
               ? generateDiscountError.body
               : 'Failed to generate discount code.'}

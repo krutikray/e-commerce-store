@@ -26,7 +26,7 @@ app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/admin', adminRoutes);
 
-// Health check — useful for smoke-testing the server is up.
+// Health check - useful for smoke-testing the server is up.
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
 // ─── Error handler (must be last) ────────────────────────────────────────────

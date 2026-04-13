@@ -1,5 +1,5 @@
 /**
- * In-memory store — single source of truth for all runtime data.
+ * In-memory store - single source of truth for all runtime data.
  *
  * Implemented as a class singleton so the same instance is shared across all
  * service imports. This avoids module-level mutable globals scattered around
@@ -94,5 +94,5 @@ class InMemoryStore {
   }
 }
 
-/** Singleton store instance — import this in services, never construct a new one. */
+/** Singleton store instance - import this in services, never construct a new one. */
 export const store = new InMemoryStore();

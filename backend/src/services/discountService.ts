@@ -1,5 +1,5 @@
 /**
- * Discount service — business logic for discount code generation and stats.
+ * Discount service - business logic for discount code generation and stats.
  *
  * Design decisions implemented here:
  *
@@ -11,7 +11,7 @@
  *    in-memory store (not env vars) and can be updated via the admin config
  *    API without restarting the server.
  *
- * 3. CODE FORMAT: "SAVE{percent}-{4 random hex chars uppercase}" — human-
+ * 3. CODE FORMAT: "SAVE{percent}-{4 random hex chars uppercase}" - human-
  *    readable, distinct per generation, no external library needed.
  *
  * @author Krutik Raythatha
@@ -27,8 +27,8 @@ import { DiscountCode, StoreConfig } from '../models/types';
  * order. Idempotency guard: a second call for the same Nth order returns an
  * error rather than generating a duplicate code.
  *
- * @throws {AppError} 400 — no orders placed yet.
- * @throws {AppError} 409 — condition not met, or code already generated.
+ * @throws {AppError} 400 - no orders placed yet.
+ * @throws {AppError} 409 - condition not met, or code already generated.
  * @returns The newly created DiscountCode.
  */
 export function generateDiscountCode(): DiscountCode {
@@ -50,7 +50,7 @@ export function generateDiscountCode(): DiscountCode {
     );
   }
 
-  // Idempotency guard — prevent double-generating for the same Nth order.
+  // Idempotency guard - prevent double-generating for the same Nth order.
   const alreadyExists = Array.from(store.getDiscountCodes().values()).find(
     (c) => c.createdForOrderNumber === lastOrderNumber,
   );
@@ -93,7 +93,7 @@ export function getStats() {
   return {
     totalOrders: orders.length,
     totalItemsPurchased,
-    /** Total revenue in cents (sum of order.total — i.e., after discounts). */
+    /** Total revenue in cents (sum of order.total - i.e., after discounts). */
     totalRevenue,
     /** Total amount discounted across all orders, in cents. */
     totalDiscountsGiven,
@@ -105,7 +105,7 @@ export function getStats() {
  * Updates the runtime business configuration (nthOrder and/or discountPercent).
  * Both fields must be positive integers when provided.
  *
- * @throws {AppError} 400 — invalid values.
+ * @throws {AppError} 400 - invalid values.
  * @returns The updated config.
  */
 export function updateConfig(partial: Partial<StoreConfig>): StoreConfig {

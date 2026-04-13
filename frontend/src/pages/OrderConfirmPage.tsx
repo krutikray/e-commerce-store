@@ -1,7 +1,7 @@
 /**
  * Order confirmation page.
  * Reads the EnrichedOrder from navigation state (set by CartPage after checkout).
- * There is no GET /orders/:id endpoint — direct URL access shows a graceful message.
+ * There is no GET /orders/:id endpoint - direct URL access shows a graceful message.
  *
  * @author Krutik Raythatha
  */

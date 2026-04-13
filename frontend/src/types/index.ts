@@ -36,7 +36,7 @@ export interface Cart {
 export interface Order {
   orderId: string;
   orderNumber: number;
-  /** CartItem[] — no name or lineTotal from this endpoint */
+  /** CartItem[] - no name or lineTotal from this endpoint */
   items: CartItem[];
   subtotal: number;
   discountCode: string | null;
