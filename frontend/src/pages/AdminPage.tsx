@@ -12,7 +12,42 @@ import Input from '../components/Input';
 import Badge from '../components/Badge';
 import PriceDisplay from '../components/PriceDisplay';
 import ErrorMessage from '../components/ErrorMessage';
-import SkeletonRow from '../components/SkeletonRow';
+
+// ── Copy icon ─────────────────────────────────────────────────────────────────
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard not available (non-HTTPS in some browsers); fail silently
+    }
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      aria-label="Copy code"
+      title={copied ? 'Copied!' : 'Copy to clipboard'}
+      className="flex h-6 w-6 items-center justify-center rounded text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 transition-colors"
+    >
+      {copied ? (
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 8l4 4 6-7" />
+        </svg>
+      ) : (
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="5" y="5" width="9" height="9" rx="1.5" />
+          <path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" />
+        </svg>
+      )}
+    </button>
+  );
+}
 
 // ── Config section ─────────────────────────────────────────────────────────────
 
@@ -29,6 +64,8 @@ function ConfigSection() {
 
   const [nthOrder, setNthOrder] = useState('');
   const [discountPercent, setDiscountPercent] = useState('');
+  const [nthError, setNthError] = useState('');
+  const [pctError, setPctError] = useState('');
   const [savedBadge, setSavedBadge] = useState(false);
 
   useEffect(() => {
@@ -46,11 +83,39 @@ function ConfigSection() {
     }
   }, [updateConfigSuccess]);
 
-  const handleSave = async () => {
+  const validateAndSave = async () => {
+    let valid = true;
     const nth = parseInt(nthOrder, 10);
+    if (!nthOrder || isNaN(nth) || nth < 1) {
+      setNthError('Must be a positive whole number (e.g. 5)');
+      valid = false;
+    } else {
+      setNthError('');
+    }
     const pct = parseInt(discountPercent, 10);
-    if (isNaN(nth) || isNaN(pct) || nth < 1 || pct < 1 || pct > 100) return;
+    if (!discountPercent || isNaN(pct) || pct < 1 || pct > 100) {
+      setPctError('Must be between 1 and 100');
+      valid = false;
+    } else {
+      setPctError('');
+    }
+    if (!valid) return;
     await updateConfig({ nthOrder: nth, discountPercent: pct }).catch(() => {});
+  };
+
+  const handleNthChange = (val: string) => {
+    const clean = val.replace(/\D/g, '');
+    setNthOrder(clean);
+    if (nthError) setNthError('');
+  };
+
+  const handlePctChange = (val: string) => {
+    const clean = val.replace(/\D/g, '');
+    const num = parseInt(clean, 10);
+    if (clean === '' || (num >= 0 && num <= 100)) {
+      setDiscountPercent(clean);
+      if (pctError) setPctError('');
+    }
   };
 
   return (
@@ -66,7 +131,10 @@ function ConfigSection() {
       </div>
 
       {isConfigLoading ? (
-        <SkeletonRow count={2} />
+        <div className="flex flex-col gap-3">
+          <div className="h-4 w-2/5 rounded bg-zinc-100 animate-pulse" />
+          <div className="h-4 w-1/3 rounded bg-zinc-100 animate-pulse" />
+        </div>
       ) : configError ? (
         <ErrorMessage
           message={
@@ -76,34 +144,37 @@ function ConfigSection() {
           }
         />
       ) : (
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
           <Input
             label="Every Nth order gets a discount"
-            type="number"
-            min={1}
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
             value={nthOrder}
-            onChange={(e) => setNthOrder(e.target.value)}
+            onChange={(e) => handleNthChange(e.target.value)}
             hint="e.g. 5 means every 5th order"
+            error={nthError}
             disabled={updateConfigPending}
             className="sm:w-64"
           />
           <Input
             label="Discount percent"
-            type="number"
-            min={1}
-            max={100}
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
             value={discountPercent}
-            onChange={(e) => setDiscountPercent(e.target.value)}
-            hint="e.g. 10 means 10% off"
+            onChange={(e) => handlePctChange(e.target.value)}
+            hint="Between 1 and 100"
+            error={pctError}
             disabled={updateConfigPending}
             className="sm:w-48"
           />
-          <div className="sm:pb-[1px]">
+          <div className="sm:pt-6">
             <Button
               variant="primary"
               size="md"
               loading={updateConfigPending}
-              onClick={handleSave}
+              onClick={validateAndSave}
             >
               Save
             </Button>
@@ -140,54 +211,68 @@ function GenerateDiscountSection() {
     await generateDiscount().catch(() => {});
   };
 
-  const error409 =
+  const isAlreadyGenerated =
     generateDiscountError instanceof ApiRequestError &&
-    generateDiscountError.status === 409;
+    generateDiscountError.status === 409 &&
+    generateDiscountError.body.startsWith('A discount code');
+
+  const isConditionNotMet =
+    generateDiscountError instanceof ApiRequestError &&
+    generateDiscountError.status === 409 &&
+    generateDiscountError.body.startsWith('Condition not met');
 
   return (
     <Card className="flex flex-col gap-5">
       <div>
         <h2 className="text-sm font-semibold text-zinc-900">Generate Discount Code</h2>
         <p className="text-xs text-zinc-500 mt-0.5">
-          Issues a code for the most recent qualifying order. The qualifying condition is
-          set by your business configuration above.
+          Issues a code for the most recent qualifying order. The qualifying interval is
+          configured above.
         </p>
       </div>
 
-      <div className="flex items-center gap-4 flex-wrap">
-        <Button
-          variant="primary"
-          size="md"
-          loading={generateDiscountPending}
-          onClick={handleGenerate}
-        >
-          Generate Code
-        </Button>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-4 flex-wrap">
+          <Button
+            variant="primary"
+            size="md"
+            loading={generateDiscountPending}
+            onClick={handleGenerate}
+          >
+            Generate Code
+          </Button>
 
-        {generatedCode && !generateDiscountError && (
-          <div className="flex items-center gap-2 animate-fade-in">
-            <span className="text-xs text-zinc-500">Generated:</span>
-            <Badge variant="neutral" className="font-mono text-xs">
-              {generatedCode.code}
-            </Badge>
-            <span className="text-xs text-zinc-500">
-              ({generatedCode.discountPercent}% off · order #{generatedCode.createdForOrderNumber})
-            </span>
+          {generatedCode && !generateDiscountError && (
+            <div className="flex items-center gap-2 animate-fade-in">
+              <span className="text-xs text-zinc-500">Generated:</span>
+              <Badge variant="neutral" className="font-mono text-xs">
+                {generatedCode.code}
+              </Badge>
+              <CopyButton text={generatedCode.code} />
+              <span className="text-xs text-zinc-500">
+                ({generatedCode.discountPercent}% off · for order #{generatedCode.createdForOrderNumber})
+              </span>
+            </div>
+          )}
+        </div>
+
+        {generateDiscountError && (
+          <div className={[
+            'rounded-lg border px-4 py-3 text-sm',
+            isAlreadyGenerated
+              ? 'border-amber-200 bg-amber-50 text-amber-800'
+              : isConditionNotMet
+              ? 'border-zinc-200 bg-zinc-50 text-zinc-700'
+              : 'border-red-200 bg-red-50 text-red-700',
+          ].join(' ')}>
+            {isAlreadyGenerated && <span className="font-medium">Already generated — </span>}
+            {isConditionNotMet && <span className="font-medium">Not yet qualifying — </span>}
+            {generateDiscountError instanceof ApiRequestError
+              ? generateDiscountError.body
+              : 'Failed to generate discount code.'}
           </div>
         )}
       </div>
-
-      {generateDiscountError && (
-        <ErrorMessage
-          message={
-            error409
-              ? generateDiscountError.body
-              : generateDiscountError instanceof ApiRequestError
-              ? generateDiscountError.body
-              : 'Failed to generate discount code.'
-          }
-        />
-      )}
     </Card>
   );
 }
@@ -267,6 +352,7 @@ function StatsSection() {
                       <th className="px-4 py-3 text-left text-xs font-medium text-zinc-500">
                         Status
                       </th>
+                      <th className="px-4 py-3 w-8" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
@@ -281,6 +367,9 @@ function StatsSection() {
                           <Badge variant={dc.isUsed ? 'used' : 'success'}>
                             {dc.isUsed ? 'Used' : 'Active'}
                           </Badge>
+                        </td>
+                        <td className="px-4 py-3">
+                          {!dc.isUsed && <CopyButton text={dc.code} />}
                         </td>
                       </tr>
                     ))}

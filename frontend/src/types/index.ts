@@ -32,16 +32,39 @@ export interface Cart {
   updatedAt: string;
 }
 
+/** Raw order as returned by POST /api/orders/checkout */
 export interface Order {
-  id: string;
+  orderId: string;
   orderNumber: number;
-  items: CartLineItem[];
+  /** CartItem[] — no name or lineTotal from this endpoint */
+  items: CartItem[];
   subtotal: number;
   discountCode: string | null;
   discountAmount: number;
   total: number;
   createdAt: string;
   message: string;
+}
+
+/** Order item enriched with name + lineTotal for display (client-side merge) */
+export interface EnrichedOrderItem {
+  productId: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+/** Order with enriched items, passed via navigation state to OrderConfirmPage */
+export interface EnrichedOrder extends Omit<Order, 'items'> {
+  items: EnrichedOrderItem[];
+}
+
+/** Raw CartItem as stored in the backend (no name, no lineTotal) */
+export interface CartItem {
+  productId: string;
+  quantity: number;
+  unitPrice: number;
 }
 
 export interface DiscountCode {

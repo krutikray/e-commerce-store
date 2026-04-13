@@ -1,21 +1,18 @@
 /**
- * Manages cart state with localStorage persistence.
- * Cart is not created eagerly — only on first addItem call.
+ * Manages cart state. Cart is created lazily on first addItem.
+ * cartId is stored in CartContext (shared across all components).
  *
  * @author Krutik Raythatha
  */
-import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { createCart, fetchCart, addItem, removeItem } from '../api/cart';
 import { checkout as checkoutApi } from '../api/orders';
-
-const CART_ID_KEY = 'cartId';
+import { useCartContext } from '../contexts/CartContext';
+import type { EnrichedOrder } from '../types';
 
 export function useCart() {
   const queryClient = useQueryClient();
-  const [cartId, setCartId] = useState<string | null>(
-    () => localStorage.getItem(CART_ID_KEY),
-  );
+  const { cartId, setCartId } = useCartContext();
 
   const cartQuery = useQuery({
     queryKey: ['cart', cartId],
@@ -24,19 +21,20 @@ export function useCart() {
     staleTime: 0,
   });
 
+  // ── Mutations ────────────────────────────────────────────────────────────────
+
   const addItemMutation = useMutation({
     mutationFn: async ({ productId, quantity }: { productId: string; quantity: number }) => {
       let id = cartId;
       if (!id) {
         const { cartId: newId } = await createCart();
-        localStorage.setItem(CART_ID_KEY, newId);
         setCartId(newId);
         id = newId;
       }
       return addItem(id, productId, quantity);
     },
     onSuccess: (_data, _vars, _ctx) => {
-      const id = localStorage.getItem(CART_ID_KEY);
+      const id = localStorage.getItem('cartId') ?? cartId;
       if (id) queryClient.invalidateQueries({ queryKey: ['cart', id] });
     },
   });
@@ -49,18 +47,44 @@ export function useCart() {
     },
   });
 
-  const checkoutMutation = useMutation({
-    mutationFn: ({ discountCode }: { discountCode?: string }) =>
-      checkoutApi(cartId!, discountCode),
+  /** Decrease quantity by 1. If qty becomes 0, removes the item entirely. */
+  const decreaseItemMutation = useMutation({
+    mutationFn: async ({ productId }: { productId: string }) => {
+      const item = cartQuery.data?.items.find((i) => i.productId === productId);
+      if (!item) return;
+      if (item.quantity <= 1) {
+        return removeItem(cartId!, productId);
+      }
+      // No set-qty endpoint: remove then re-add with qty - 1
+      await removeItem(cartId!, productId);
+      return addItem(cartId!, productId, item.quantity - 1);
+    },
     onSuccess: () => {
-      localStorage.removeItem(CART_ID_KEY);
-      queryClient.removeQueries({ queryKey: ['cart', cartId] });
-      setCartId(null);
+      queryClient.invalidateQueries({ queryKey: ['cart', cartId] });
     },
   });
 
+  const checkoutMutation = useMutation({
+    mutationFn: ({ discountCode }: { discountCode?: string }) =>
+      checkoutApi(cartId!, discountCode),
+    onSuccess: (_order) => {
+      const oldCartId = cartId;
+      setCartId(null);
+      if (oldCartId) queryClient.removeQueries({ queryKey: ['cart', oldCartId] });
+      // Stock decremented on backend after checkout — refresh product list
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+    },
+  });
+
+  // ── Derived state ────────────────────────────────────────────────────────────
+
   const itemCount =
     cartQuery.data?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
+
+  const getItemQuantity = (productId: string): number =>
+    cartQuery.data?.items.find((i) => i.productId === productId)?.quantity ?? 0;
+
+  // ── Public API ───────────────────────────────────────────────────────────────
 
   return {
     cartId,
@@ -68,14 +92,34 @@ export function useCart() {
     isLoading: cartQuery.isLoading && cartId !== null,
     error: cartQuery.error,
     itemCount,
+    getItemQuantity,
+
     addItem: (productId: string, quantity = 1) =>
       addItemMutation.mutateAsync({ productId, quantity }),
     removeItem: (productId: string) =>
       removeItemMutation.mutateAsync({ productId }),
-    checkout: (discountCode?: string) =>
-      checkoutMutation.mutateAsync({ discountCode }),
+    decreaseItem: (productId: string) =>
+      decreaseItemMutation.mutateAsync({ productId }),
+
+    checkout: (discountCode?: string): Promise<EnrichedOrder> => {
+      const cart = cartQuery.data;
+      return checkoutMutation.mutateAsync({ discountCode }).then((order) => ({
+        ...order,
+        items: order.items.map((item) => {
+          const cartItem = cart?.items.find((ci) => ci.productId === item.productId);
+          return {
+            ...item,
+            name: cartItem?.name ?? 'Unknown',
+            lineTotal: item.unitPrice * item.quantity,
+          };
+        }),
+      }));
+    },
+
     addItemPending: addItemMutation.isPending,
     addItemProductId: addItemMutation.variables?.productId,
+    decreaseItemPending: decreaseItemMutation.isPending,
+    decreaseItemProductId: decreaseItemMutation.variables?.productId,
     removeItemPending: removeItemMutation.isPending,
     removeItemProductId: removeItemMutation.variables?.productId,
     checkoutPending: checkoutMutation.isPending,

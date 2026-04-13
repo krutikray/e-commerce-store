@@ -1,13 +1,14 @@
 /**
- * Cart page — line items, discount code, and checkout.
+ * Cart page — line items, discount code validation, and checkout.
  *
  * @author Krutik Raythatha
  */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../hooks/useCart';
+import { fetchStats } from '../api/admin';
 import { ApiRequestError } from '../api/client';
-import type { Order } from '../types';
+import type { EnrichedOrder } from '../types';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import Input from '../components/Input';
@@ -15,6 +16,27 @@ import PriceDisplay from '../components/PriceDisplay';
 import ErrorMessage from '../components/ErrorMessage';
 import EmptyState from '../components/EmptyState';
 import Spinner from '../components/Spinner';
+import Badge from '../components/Badge';
+
+// ── Coupon validation state ───────────────────────────────────────────────────
+
+type CouponState =
+  | { status: 'idle' }
+  | { status: 'checking' }
+  | { status: 'valid'; percent: number }
+  | { status: 'invalid'; message: string };
+
+// ── Trash icon ────────────────────────────────────────────────────────────────
+
+function TrashIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 4h12M5 4V2.5A.5.5 0 0 1 5.5 2h5a.5.5 0 0 1 .5.5V4M6 7v5M10 7v5M3 4l.8 9.2A1 1 0 0 0 4.8 14h6.4a1 1 0 0 0 1-.8L13 4" />
+    </svg>
+  );
+}
+
+// ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function CartPage() {
   const navigate = useNavigate();
@@ -31,15 +53,64 @@ export default function CartPage() {
   } = useCart();
 
   const [discountCode, setDiscountCode] = useState('');
+  const [couponState, setCouponState] = useState<CouponState>({ status: 'idle' });
+
+  // ── Coupon validation on blur ─────────────────────────────────────────────
+
+  const handleCouponBlur = async () => {
+    const code = discountCode.trim().toUpperCase();
+    if (!code) {
+      setCouponState({ status: 'idle' });
+      return;
+    }
+    setCouponState({ status: 'checking' });
+    try {
+      const stats = await fetchStats();
+      const found = stats.discountCodes.find((dc) => dc.code === code);
+      if (!found) {
+        setCouponState({ status: 'invalid', message: 'Invalid discount code' });
+      } else if (found.isUsed) {
+        setCouponState({ status: 'invalid', message: 'This code has already been used' });
+      } else {
+        setCouponState({ status: 'valid', percent: found.discountPercent });
+      }
+    } catch {
+      // Don't block UX if stats fetch fails — validate at checkout instead
+      setCouponState({ status: 'idle' });
+    }
+  };
+
+  const handleCouponChange = (value: string) => {
+    setDiscountCode(value.toUpperCase());
+    // Reset validation state when user edits the field
+    if (couponState.status !== 'idle') {
+      setCouponState({ status: 'idle' });
+    }
+  };
+
+  // ── Checkout ──────────────────────────────────────────────────────────────
 
   const handleCheckout = async () => {
     try {
-      const order: Order = await checkout(discountCode.trim() || undefined);
-      navigate(`/order/${order.id}`, { state: order });
+      const enrichedOrder: EnrichedOrder = await checkout(
+        discountCode.trim() || undefined,
+      );
+      navigate(`/order/${enrichedOrder.orderId}`, { state: enrichedOrder });
     } catch {
-      // error is surfaced via checkoutError from the hook
+      // error surfaced via checkoutError from the hook
     }
   };
+
+  // ── Derived totals with discount preview ─────────────────────────────────
+
+  const subtotal = cart?.subtotal ?? 0;
+  const previewDiscount =
+    couponState.status === 'valid'
+      ? Math.floor((subtotal * couponState.percent) / 100)
+      : 0;
+  const previewTotal = subtotal - previewDiscount;
+
+  // ── Render ────────────────────────────────────────────────────────────────
 
   if (isLoading) {
     return (
@@ -102,12 +173,12 @@ export default function CartPage() {
                     <th className="px-4 py-4 text-right text-xs font-medium text-zinc-500 uppercase tracking-wide">
                       Total
                     </th>
-                    <th className="px-4 py-4" />
+                    <th className="px-4 py-4 w-10" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100">
                   {cart.items.map((item) => {
-                    const isRemovingThis =
+                    const isRemoving =
                       removeItemPending && removeItemProductId === item.productId;
                     return (
                       <tr
@@ -123,22 +194,25 @@ export default function CartPage() {
                         <td className="px-4 py-4 text-right text-zinc-600 hidden sm:table-cell">
                           <PriceDisplay cents={item.unitPrice} />
                         </td>
-                        <td className="px-4 py-4 text-right text-zinc-900 font-medium">
+                        <td className="px-4 py-4 text-right font-medium text-zinc-900">
                           {item.quantity}
                         </td>
                         <td className="px-4 py-4 text-right font-semibold text-zinc-900">
                           <PriceDisplay cents={item.lineTotal} />
                         </td>
                         <td className="px-4 py-4 text-right">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            loading={isRemovingThis}
+                          <button
                             onClick={() => removeItem(item.productId)}
+                            disabled={isRemoving}
                             aria-label={`Remove ${item.name}`}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-red-50 hover:text-red-500 transition-colors disabled:opacity-40 disabled:cursor-not-allowed ml-auto"
                           >
-                            Remove
-                          </Button>
+                            {isRemoving ? (
+                              <Spinner size="sm" />
+                            ) : (
+                              <TrashIcon />
+                            )}
+                          </button>
                         </td>
                       </tr>
                     );
@@ -153,21 +227,62 @@ export default function CartPage() {
             <Card className="flex flex-col gap-5">
               <h2 className="text-sm font-semibold text-zinc-900">Order Summary</h2>
 
-              <div className="flex flex-col gap-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-zinc-500">Subtotal</span>
-                  <PriceDisplay cents={cart.subtotal} className="font-medium text-zinc-900" />
-                </div>
-              </div>
-
-              <div className="border-t border-zinc-100 pt-4 flex flex-col gap-3">
+              {/* Coupon input */}
+              <div className="flex flex-col gap-2">
                 <Input
                   label="Discount Code"
                   placeholder="e.g. SAVE10-XXXX"
                   value={discountCode}
-                  onChange={(e) => setDiscountCode(e.target.value.toUpperCase())}
+                  onChange={(e) => handleCouponChange(e.target.value)}
+                  onBlur={handleCouponBlur}
                   disabled={checkoutPending}
+                  error={
+                    couponState.status === 'invalid' ? couponState.message : undefined
+                  }
                 />
+                {couponState.status === 'checking' && (
+                  <div className="flex items-center gap-2 text-xs text-zinc-500">
+                    <Spinner size="sm" />
+                    Checking code…
+                  </div>
+                )}
+                {couponState.status === 'valid' && (
+                  <div className="flex items-center gap-2">
+                    <Badge variant="success">✓ {couponState.percent}% off applied</Badge>
+                  </div>
+                )}
+              </div>
+
+              {/* Totals */}
+              <div className="flex flex-col gap-2 text-sm border-t border-zinc-100 pt-4">
+                <div className="flex justify-between">
+                  <span className="text-zinc-500">Subtotal</span>
+                  <PriceDisplay cents={subtotal} className="font-medium text-zinc-900" />
+                </div>
+
+                {couponState.status === 'valid' && previewDiscount > 0 && (
+                  <div className="flex justify-between text-green-700">
+                    <span className="flex items-center gap-1.5">
+                      Discount
+                      <span className="font-mono text-xs bg-green-50 border border-green-200 rounded px-1.5 py-0.5">
+                        {discountCode}
+                      </span>
+                    </span>
+                    <span className="font-medium">
+                      −<PriceDisplay cents={previewDiscount} />
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex justify-between border-t border-zinc-100 pt-2 mt-1">
+                  <span className="font-semibold text-zinc-900">
+                    {couponState.status === 'valid' ? 'Total (est.)' : 'Total'}
+                  </span>
+                  <PriceDisplay
+                    cents={couponState.status === 'valid' ? previewTotal : subtotal}
+                    className="text-base font-semibold text-zinc-900"
+                  />
+                </div>
               </div>
 
               {checkoutError && (
@@ -180,14 +295,6 @@ export default function CartPage() {
                 />
               )}
 
-              <div className="border-t border-zinc-100 pt-2 flex justify-between items-center">
-                <span className="text-sm font-semibold text-zinc-900">Total</span>
-                <PriceDisplay
-                  cents={cart.subtotal}
-                  className="text-base font-semibold text-zinc-900"
-                />
-              </div>
-
               <Button
                 variant="primary"
                 size="md"
@@ -199,7 +306,7 @@ export default function CartPage() {
               </Button>
 
               <p className="text-xs text-zinc-400 text-center">
-                Discount codes are applied at checkout.
+                Final discount applied at checkout.
               </p>
             </Card>
           </div>

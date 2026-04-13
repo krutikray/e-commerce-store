@@ -1,12 +1,12 @@
 /**
  * Order confirmation page.
- * Reads the Order from navigation state (passed from CartPage after checkout).
- * There is no GET /orders/:id endpoint, so direct URL access shows a graceful message.
+ * Reads the EnrichedOrder from navigation state (set by CartPage after checkout).
+ * There is no GET /orders/:id endpoint — direct URL access shows a graceful message.
  *
  * @author Krutik Raythatha
  */
 import { useLocation, useNavigate } from 'react-router-dom';
-import type { Order } from '../types';
+import type { EnrichedOrder } from '../types';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import PriceDisplay from '../components/PriceDisplay';
@@ -18,7 +18,7 @@ function SummaryRow({
   bold = false,
   large = false,
 }: {
-  label: string;
+  label: React.ReactNode;
   value: React.ReactNode;
   bold?: boolean;
   large?: boolean;
@@ -27,8 +27,7 @@ function SummaryRow({
     <div className="flex items-center justify-between">
       <span
         className={[
-          'text-zinc-500',
-          bold ? 'font-medium text-zinc-700' : '',
+          bold ? 'font-medium text-zinc-700' : 'text-zinc-500',
           large ? 'text-base' : 'text-sm',
         ].join(' ')}
       >
@@ -50,7 +49,7 @@ function SummaryRow({
 export default function OrderConfirmPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const order = location.state as Order | null;
+  const order = location.state as EnrichedOrder | null;
 
   if (!order) {
     return (
