@@ -1,6 +1,6 @@
 # Ecommerce Store API
 
-A backend REST API for an ecommerce store with cart management, checkout, and a configurable discount system. Built with **Node.js + Express + TypeScript**.
+A full stack application for an ecommerce store with cart management, checkout, and a configurable discount system. Built with **Node.js + React.js + Express + TypeScript**.
 
 **Author:** Krutik Raythatha
 
@@ -33,7 +33,14 @@ exercise/
 │   │   ├── app.ts              # Express app setup
 │   │   └── server.ts           # Port binding entry point
 │   └── tests/                  # Jest unit tests
-├── frontend/                   # React frontend (coming soon)
+├── frontend/                   # React + Vite + Tailwind + TanStack Query
+│   └── src/
+│       ├── api/                # API client functions
+│       ├── components/         # Shared UI components
+│       ├── contexts/           # Cart context
+│       ├── hooks/              # TanStack Query hooks
+│       ├── pages/              # Products, Cart, Order Confirm, Admin
+│       └── types/              # Shared TypeScript types
 ├── postman/                    # Postman collection
 ├── DECISIONS.md                # Design decisions
 └── README.md
@@ -48,42 +55,54 @@ exercise/
 - Node.js 18+
 - npm 9+
 
-### Installation
+### Backend Setup
 
 ```bash
 cd backend
 npm install
-```
-
-### Running the Development Server
-
-```bash
 npm run dev
 ```
 
 Server starts at `http://localhost:3000`. Uses `ts-node-dev` for hot reload.
 
+### Frontend Setup
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend starts at `http://localhost:5173`. Expects the backend running on port 3000.
+
 ### Running Tests
 
 ```bash
+cd backend
 npm test
 ```
 
-Runs all 61 unit tests with coverage report. All services achieve 100% coverage.
+Runs all unit tests with a coverage report.
 
 ### Building for Production
 
 ```bash
+# Backend
+cd backend
 npm run build    # compiles TypeScript to dist/
 npm start        # runs compiled output
+
+# Frontend
+cd frontend
+npm run build    # outputs to dist/
 ```
 
 ### Environment Variables
 
-Copy `.env.example` and adjust as needed:
+Copy `.env.example` in the backend directory and adjust as needed:
 
 ```bash
-cp .env.example .env
+cp backend/.env.example backend/.env
 ```
 
 | Variable | Default | Description |
@@ -91,6 +110,61 @@ cp .env.example .env
 | `PORT`   | `3000`  | HTTP server port |
 
 > The discount business rules (`nthOrder`, `discountPercent`) are configured at runtime via the admin API — no env vars needed.
+
+---
+
+## Frontend
+
+A single-page application built with **React 18 + Vite + TypeScript + TailwindCSS + TanStack Query v5 + React Router v6**.
+
+### Pages
+
+| Route | Page | Description |
+|-------|------|-------------|
+| `/` | Products | Main storefront |
+| `/cart` | Cart | Line items, discount code, checkout |
+| `/order/:id` | Order Confirmation | Receipt after successful checkout |
+| `/admin` | Admin | Config editor, code generator, stats |
+
+### Page Details
+
+**Products (`/`)**
+- Responsive product grid (1 → 2 → 3 columns)
+- Skeleton loaders while fetching
+- Per-product stock status: `In stock`, `X left in stock`, `Out of stock`
+- **Add to Cart** button transitions to an inline **+/−** quantity control once the item is in the cart; the − button becomes a trash icon at quantity = 1
+- Floating cart pill at the bottom of the page showing item count; navigates to `/cart`
+- Product list is re-fetched after checkout to reflect stock changes
+
+**Cart (`/cart`)**
+- Itemized table with unit price, quantity, and line total
+- Per-row icon button to remove an item (spinner while pending)
+- **Discount code** input — validates on blur against live stats; shows a green "X% off applied" badge and a discount preview in the order summary before checkout
+- Order summary sidebar with subtotal, discount line (when a valid code is entered), and estimated total
+- Checkout navigates to the order confirmation page and clears cart state
+
+**Order Confirmation (`/order/:id`)**
+- Success banner with order number and timestamp
+- Full itemized receipt (name, unit price × qty, line total)
+- Discount line showing code and amount saved (when applicable)
+- Graceful fallback message if the page is accessed directly without checkout state
+
+**Admin (`/admin`)**
+- **Business Configuration** — edit `nthOrder` and `discountPercent` with inline validation (digits only, percent clamped 1–100); "Saved" badge on success
+- **Generate Discount Code** — one-click generation with contextual error states: amber banner if a code was already generated for the qualifying order, neutral banner if the condition isn't met yet
+- Generated code displayed inline with a copy-to-clipboard button
+- **Stats dashboard** — four metric tiles (total orders, items purchased, revenue, discounts given) plus a discount codes table showing code, percent, qualifying order number, and Active/Used status with copy button for active codes
+
+### Tech Stack
+
+| Concern | Library |
+|---------|---------|
+| Build | Vite 6 |
+| UI | React 18 + TypeScript |
+| Styling | TailwindCSS 4 |
+| Routing | React Router v6 |
+| Server state | TanStack Query v5 |
+| Client state | React Context (cart) + localStorage |
 
 ---
 
