@@ -1,0 +1,234 @@
+{
+  "info": {
+    "name": "Ecommerce Store API",
+    "description": "Complete API collection for the ecommerce store. Run requests in order for a full end-to-end flow. The 'Create Cart' request automatically saves cartId as a collection variable.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "cartId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "discountCode",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health",
+            "description": "Verify the server is running."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "List Products",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products",
+            "description": "Returns all seeded products with id, name, price (cents), and stock."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cart",
+      "item": [
+        {
+          "name": "Create Cart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('cartId', json.cartId);",
+                  "console.log('cartId saved:', json.cartId);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cart",
+            "description": "Creates a new cart. Automatically saves the returned cartId to the collection variable {{cartId}}."
+          }
+        },
+        {
+          "name": "Get Cart",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cart/{{cartId}}",
+            "description": "View cart contents with line totals and subtotal."
+          }
+        },
+        {
+          "name": "Add Item — Wireless Headphones (p1)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/cart/{{cartId}}/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"p1\",\n  \"quantity\": 2\n}"
+            },
+            "description": "Add 2× Wireless Headphones ($79.99 each) to the cart."
+          }
+        },
+        {
+          "name": "Add Item — USB-C Hub (p3)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/cart/{{cartId}}/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"p3\",\n  \"quantity\": 1\n}"
+            },
+            "description": "Add 1× USB-C Hub ($34.99) to the cart."
+          }
+        },
+        {
+          "name": "Remove Item",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/cart/{{cartId}}/items/p3",
+            "description": "Remove USB-C Hub from the cart. Change productId in the URL as needed."
+          }
+        },
+        {
+          "name": "Add Item — Invalid Product (expect 404)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/cart/{{cartId}}/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"nonexistent\",\n  \"quantity\": 1\n}"
+            },
+            "description": "Demonstrates 404 error for an unknown product id."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Get Config",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/config",
+            "description": "View current nthOrder and discountPercent configuration."
+          }
+        },
+        {
+          "name": "Update Config — Set nthOrder=1 for quick testing",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/admin/config",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nthOrder\": 1,\n  \"discountPercent\": 10\n}"
+            },
+            "description": "Sets nthOrder=1 so every order qualifies. Useful for quick testing. Change to nthOrder=5 for the default behaviour."
+          }
+        },
+        {
+          "name": "Generate Discount Code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  pm.collectionVariables.set('discountCode', json.code);",
+                  "  console.log('discountCode saved:', json.code);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/discount/generate",
+            "description": "Generate a discount code. Requires the last completed order to be the Nth order. Returns 409 if condition not met or code already generated. Automatically saves the code to {{discountCode}}."
+          }
+        },
+        {
+          "name": "Get Stats",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/stats",
+            "description": "Returns total orders, items purchased, revenue, discounts given, and all discount codes."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "Checkout — Without Discount",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/orders/checkout",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cartId\": \"{{cartId}}\"\n}"
+            },
+            "description": "Checkout the current cart without a discount code. Cart is deleted on success."
+          }
+        },
+        {
+          "name": "Checkout — With Discount Code",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/orders/checkout",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cartId\": \"{{cartId}}\",\n  \"discountCode\": \"{{discountCode}}\"\n}"
+            },
+            "description": "Checkout with the discount code saved by 'Generate Discount Code'. Returns 400 if code is invalid or already used."
+          }
+        },
+        {
+          "name": "Checkout — Invalid Discount Code (expect 400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/orders/checkout",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cartId\": \"{{cartId}}\",\n  \"discountCode\": \"INVALID-CODE\"\n}"
+            },
+            "description": "Demonstrates 400 error for an unrecognised discount code."
+          }
+        }
+      ]
+    }
+  ]
+}
