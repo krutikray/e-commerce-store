@@ -1,4 +1,4 @@
-# Ecommerce Store API
+# Ecommerce Store App
 
 A full stack application for an ecommerce store with cart management, checkout, and a configurable discount system. Built with **Node.js + React.js + Express + TypeScript**.
 
