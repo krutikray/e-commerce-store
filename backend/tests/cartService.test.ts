@@ -1,7 +1,7 @@
 /**
  * Unit tests for cartService.
  *
- * Tests operate directly on the service layer — no HTTP, no Express.
+ * Tests operate directly on the service layer - no HTTP, no Express.
  * store.reset() in beforeEach guarantees full isolation between cases.
  *
  * @author Krutik Raythatha

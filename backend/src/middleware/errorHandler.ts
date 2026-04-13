@@ -60,7 +60,7 @@ export function errorHandler(
     return;
   }
 
-  // Unexpected error — log on the server, return a safe message to the client.
+  // Unexpected error - log on the server, return a safe message to the client.
   console.error('[Unhandled error]', err);
   res.status(500).json({ error: 'Internal server error' });
 }

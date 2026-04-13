@@ -6,16 +6,16 @@ This document records key design decisions made while building the ecommerce sto
 
 ## Decision: Runtime-Configurable Business Rules via Admin API
 
-**Context:** The discount system has two tunable parameters — which order number triggers a coupon, and the discount percentage to apply. These values need to change without touching code.
+**Context:** The discount system has two tunable parameters - which order number triggers a coupon, and the discount percentage to apply. These values need to change without touching code.
 
 **Options Considered:**
-- Option A: Hardcode the values — simplest to implement, but requires a code change and redeploy to adjust anything.
-- Option B: Read from environment variables at startup — better than hardcoding, but still requires a restart to change.
-- Option C: Store in the in-memory store, expose via admin API — values can be updated at runtime with no restart.
+- Option A: Hardcode the values - simplest to implement, but requires a code change and redeploy to adjust anything.
+- Option B: Read from environment variables at startup - better than hardcoding, but still requires a restart to change.
+- Option C: Store in the in-memory store, expose via admin API - values can be updated at runtime with no restart.
 
-**Choice:** Option C — `nthOrder` and `discountPercent` live in the store and are updated via `PATCH /api/admin/config`.
+**Choice:** Option C - `nthOrder` and `discountPercent` live in the store and are updated via `PATCH /api/admin/config`.
 
-**Why:** A business running a promotion shouldn't need a developer to change a discount rate. Runtime config is a reasonable expectation for any admin-controlled setting. It also makes testing straightforward — tests call `store.setConfig()` directly without touching env vars. The downside is that in-memory config doesn't survive a restart, which is an acceptable trade-off for this scope.
+**Why:** A business running a promotion shouldn't need a developer to change a discount rate. Runtime config is a reasonable expectation for any admin-controlled setting. It also makes testing straightforward - tests call `store.setConfig()` directly without touching env vars. The downside is that in-memory config doesn't survive a restart, which is an acceptable trade-off for this scope.
 
 ---
 
@@ -24,11 +24,11 @@ This document records key design decisions made while building the ecommerce sto
 **Context:** Prices, subtotals, discounts, and totals all need to be stored and computed accurately. JavaScript floats cause rounding issues with decimal arithmetic.
 
 **Options Considered:**
-- Option A: Use floats — e.g. `price: 79.99`. Readable, but 10% of $79.99 is $7.999, which needs careful rounding at every step.
-- Option B: Store prices as integer cents — e.g. `price: 7999` means $79.99. All arithmetic stays in whole numbers.
-- Option C: Use a decimal library like `decimal.js` — precise, but adds a dependency for a problem integers already solve.
+- Option A: Use floats - e.g. `price: 79.99`. Readable, but 10% of $79.99 is $7.999, which needs careful rounding at every step.
+- Option B: Store prices as integer cents - e.g. `price: 7999` means $79.99. All arithmetic stays in whole numbers.
+- Option C: Use a decimal library like `decimal.js` - precise, but adds a dependency for a problem integers already solve.
 
-**Choice:** Option B — integer cents throughout, with `Math.floor` for discount calculation.
+**Choice:** Option B - integer cents throughout, with `Math.floor` for discount calculation.
 
 **Why:** Integer arithmetic avoids floating-point surprises entirely. `Math.floor(subtotal * discountPercent / 100)` always produces a whole number of cents, so customers are never over- or under-discounted due to rounding. The API documents that all monetary fields are in cents so clients know to divide by 100 for display.
 
@@ -39,10 +39,10 @@ This document records key design decisions made while building the ecommerce sto
 **Context:** Orders need a sequential number for the Nth-order discount logic. This counter has to stay consistent with the actual number of orders placed.
 
 **Options Considered:**
-- Option A: `Map<string, Order>` with a separate `orderCount` counter — requires keeping two values in sync, which is an easy source of bugs.
-- Option B: `Order[]` array — `orderNumber = orders.length + 1` before push. The array is the counter.
+- Option A: `Map<string, Order>` with a separate `orderCount` counter - requires keeping two values in sync, which is an easy source of bugs.
+- Option B: `Order[]` array - `orderNumber = orders.length + 1` before push. The array is the counter.
 
-**Choice:** Option B — array of orders; `orderNumber` is always derived, never stored separately.
+**Choice:** Option B - array of orders; `orderNumber` is always derived, never stored separately.
 
 **Why:** There's no separate state to drift out of sync. The qualification check for discount generation is just `orders.length % nthOrder === 0`, and the last order is always `orders[orders.length - 1]`. The trade-off is O(n) stats aggregation, which is fine for an in-memory store.
 
@@ -53,12 +53,12 @@ This document records key design decisions made while building the ecommerce sto
 **Context:** Discount codes need to be looked up by value during checkout, and listed in full for the stats endpoint.
 
 **Options Considered:**
-- Option A: `DiscountCode[]` array — requires a linear scan at checkout to find a matching code.
-- Option B: `Map<string, DiscountCode>` keyed by the code string — O(1) lookup at checkout, and `Array.from(values())` gives the full list for stats.
+- Option A: `DiscountCode[]` array - requires a linear scan at checkout to find a matching code.
+- Option B: `Map<string, DiscountCode>` keyed by the code string - O(1) lookup at checkout, and `Array.from(values())` gives the full list for stats.
 
-**Choice:** Option B — Map keyed by code string.
+**Choice:** Option B - Map keyed by code string.
 
-**Why:** Checkout validation is a hot path — `map.get(code)` is direct and unambiguous. There's no risk of a scan missing a case-sensitive mismatch since codes are normalised to uppercase before lookup. The Map covers both access patterns cleanly without any extra bookkeeping.
+**Why:** Checkout validation is a hot path - `map.get(code)` is direct and unambiguous. There's no risk of a scan missing a case-sensitive mismatch since codes are normalised to uppercase before lookup. The Map covers both access patterns cleanly without any extra bookkeeping.
 
 ---
 
@@ -67,13 +67,13 @@ This document records key design decisions made while building the ecommerce sto
 **Context:** Multiple API calls need to reference the same cart. There's no authentication, so carts can't be tied to a user account.
 
 **Options Considered:**
-- Option A: Client sends a self-generated ID — server has no control over uniqueness or format.
-- Option B: Server generates a UUID v4 on `POST /api/cart` and returns it — client stores it and sends it with subsequent requests.
-- Option C: Session cookies — adds statefulness, complicates Postman testing.
+- Option A: Client sends a self-generated ID - server has no control over uniqueness or format.
+- Option B: Server generates a UUID v4 on `POST /api/cart` and returns it - client stores it and sends it with subsequent requests.
+- Option C: Session cookies - adds statefulness, complicates Postman testing.
 
-**Choice:** Option B — server-generated UUID, returned on cart creation.
+**Choice:** Option B - server-generated UUID, returned on cart creation.
 
-**Why:** Server-side generation keeps malformed or duplicate IDs out of the system. The API stays stateless — no sessions or cookies — which makes it simple to test in Postman by saving `cartId` as a collection variable. This is the standard pattern for cart-as-resource APIs.
+**Why:** Server-side generation keeps malformed or duplicate IDs out of the system. The API stays stateless - no sessions or cookies - which makes it simple to test in Postman by saving `cartId` as a collection variable. This is the standard pattern for cart-as-resource APIs.
 
 ---
 
@@ -82,9 +82,9 @@ This document records key design decisions made while building the ecommerce sto
 **Context:** The admin APIs (config, discount generation, stats) are sensitive and would need access control in production.
 
 **Options Considered:**
-- Option A: Add API key auth via an `X-Admin-Key` header — requires a secret store, validation middleware, and test fixtures.
-- Option B: Leave unauthenticated for now, document the gap — the assignment is scoped to the discount and cart logic, not auth infrastructure.
+- Option A: Add API key auth via an `X-Admin-Key` header - requires a secret store, validation middleware, and test fixtures.
+- Option B: Leave unauthenticated for now, document the gap - the assignment is scoped to the discount and cart logic, not auth infrastructure.
 
-**Choice:** Option B — no auth, acknowledged here explicitly.
+**Choice:** Option B - no auth, acknowledged here explicitly.
 
 **Why:** Adding a hardcoded API key would create a false sense of security without solving the real problem. The assignment scope is the core ecommerce logic. In production, the admin routes would sit behind an auth middleware (JWT or API key) with proper key management.

@@ -1,5 +1,5 @@
 /**
- * Server entry point — binds the Express app to the configured port.
+ * Server entry point - binds the Express app to the configured port.
  *
  * Kept separate from app.ts so tests can import the app without side effects
  * (no port binding, no console output during test runs).

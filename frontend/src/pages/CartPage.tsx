@@ -1,5 +1,5 @@
 /**
- * Cart page — line items, discount code validation, and checkout.
+ * Cart page - line items, discount code validation, and checkout.
  *
  * @author Krutik Raythatha
  */
@@ -75,7 +75,7 @@ export default function CartPage() {
         setCouponState({ status: 'valid', percent: found.discountPercent });
       }
     } catch {
-      // Don't block UX if stats fetch fails — validate at checkout instead
+      // Don't block UX if stats fetch fails - validate at checkout instead
       setCouponState({ status: 'idle' });
     }
   };

@@ -41,7 +41,7 @@ function seedDiscountCode(
 
 // ─── Basic checkout ───────────────────────────────────────────────────────────
 
-describe('checkout — basic flow', () => {
+describe('checkout - basic flow', () => {
   it('creates an order with correct subtotal, zero discount, and total', () => {
     const cartId = makePopulatedCart();
     const order = checkout(cartId);
@@ -90,7 +90,7 @@ describe('checkout — basic flow', () => {
 
 // ─── Discount code ────────────────────────────────────────────────────────────
 
-describe('checkout — discount code', () => {
+describe('checkout - discount code', () => {
   it('applies a valid 10% discount code correctly (floor cents)', () => {
     seedDiscountCode('SAVE10-AA', 10, 1);
     const cartId = makePopulatedCart();
@@ -147,7 +147,7 @@ describe('checkout — discount code', () => {
 
 // ─── Edge cases ───────────────────────────────────────────────────────────────
 
-describe('checkout — edge cases', () => {
+describe('checkout - edge cases', () => {
   it('throws AppError 400 for an empty cart', () => {
     const { id } = createCart(); // empty
     expect(() => checkout(id)).toThrow(

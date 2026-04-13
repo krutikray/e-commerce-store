@@ -1,11 +1,11 @@
 /**
- * Admin controller — handles HTTP concerns for admin endpoints.
+ * Admin controller - handles HTTP concerns for admin endpoints.
  *
  * Endpoints:
- *   GET    /api/admin/config           — view current business config
- *   PATCH  /api/admin/config           — update nthOrder and/or discountPercent
- *   POST   /api/admin/discount/generate — generate discount code if condition met
- *   GET    /api/admin/stats            — aggregate store statistics
+ *   GET    /api/admin/config           - view current business config
+ *   PATCH  /api/admin/config           - update nthOrder and/or discountPercent
+ *   POST   /api/admin/discount/generate - generate discount code if condition met
+ *   GET    /api/admin/stats            - aggregate store statistics
  *
  * @author Krutik Raythatha
  */

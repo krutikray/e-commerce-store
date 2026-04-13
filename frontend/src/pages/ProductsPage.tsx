@@ -1,5 +1,5 @@
 /**
- * Product listing page — the store's main entry point.
+ * Product listing page - the store's main entry point.
  *
  * @author Krutik Raythatha
  */
@@ -184,7 +184,7 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {/* Floating pill — shows when cart has items */}
+      {/* Floating pill - shows when cart has items */}
       <CartPill />
     </div>
   );

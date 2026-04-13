@@ -8,12 +8,12 @@ A full stack application for an ecommerce store with cart management, checkout, 
 
 ## Features
 
-- **Product catalog** — seeded in-memory at startup, no database required
-- **Cart management** — create carts, add/remove items, view with line totals
-- **Checkout** — validates and applies discount codes, decrements stock
-- **Discount system** — every Nth order (configurable) becomes eligible for a coupon code at a configurable discount percentage
-- **Admin APIs** — update config at runtime, generate discount codes, view stats
-- **In-memory store** — all state lives in process memory; resets on restart
+- **Product catalog** - seeded in-memory at startup, no database required
+- **Cart management** - create carts, add/remove items, view with line totals
+- **Checkout** - validates and applies discount codes, decrements stock
+- **Discount system** - every Nth order (configurable) becomes eligible for a coupon code at a configurable discount percentage
+- **Admin APIs** - update config at runtime, generate discount codes, view stats
+- **In-memory store** - all state lives in process memory; resets on restart
 
 ---
 
@@ -109,7 +109,7 @@ cp backend/.env.example backend/.env
 |----------|---------|-------------|
 | `PORT`   | `3000`  | HTTP server port |
 
-> The discount business rules (`nthOrder`, `discountPercent`) are configured at runtime via the admin API — no env vars needed.
+> The discount business rules (`nthOrder`, `discountPercent`) are configured at runtime via the admin API - no env vars needed.
 
 ---
 
@@ -139,7 +139,7 @@ A single-page application built with **React 18 + Vite + TypeScript + TailwindCS
 **Cart (`/cart`)**
 - Itemized table with unit price, quantity, and line total
 - Per-row icon button to remove an item (spinner while pending)
-- **Discount code** input — validates on blur against live stats; shows a green "X% off applied" badge and a discount preview in the order summary before checkout
+- **Discount code** input - validates on blur against live stats; shows a green "X% off applied" badge and a discount preview in the order summary before checkout
 - Order summary sidebar with subtotal, discount line (when a valid code is entered), and estimated total
 - Checkout navigates to the order confirmation page and clears cart state
 
@@ -150,10 +150,10 @@ A single-page application built with **React 18 + Vite + TypeScript + TailwindCS
 - Graceful fallback message if the page is accessed directly without checkout state
 
 **Admin (`/admin`)**
-- **Business Configuration** — edit `nthOrder` and `discountPercent` with inline validation (digits only, percent clamped 1–100); "Saved" badge on success
-- **Generate Discount Code** — one-click generation with contextual error states: amber banner if a code was already generated for the qualifying order, neutral banner if the condition isn't met yet
+- **Business Configuration** - edit `nthOrder` and `discountPercent` with inline validation (digits only, percent clamped 1–100); "Saved" badge on success
+- **Generate Discount Code** - one-click generation with contextual error states: amber banner if a code was already generated for the qualifying order, neutral banner if the condition isn't met yet
 - Generated code displayed inline with a copy-to-clipboard button
-- **Stats dashboard** — four metric tiles (total orders, items purchased, revenue, discounts given) plus a discount codes table showing code, percent, qualifying order number, and Active/Used status with copy button for active codes
+- **Stats dashboard** - four metric tiles (total orders, items purchased, revenue, discounts given) plus a discount codes table showing code, percent, qualifying order number, and Active/Used status with copy button for active codes
 
 ### Tech Stack
 
@@ -206,17 +206,17 @@ All monetary values are in **cents** (e.g. `7999` = $79.99).
 | POST | `/api/cart/:cartId/items` | Add or increment a product |
 | DELETE | `/api/cart/:cartId/items/:productId` | Remove a product from cart |
 
-**Create Cart — Response `201`:**
+**Create Cart - Response `201`:**
 ```json
 { "cartId": "550e8400-e29b-41d4-a716-446655440000" }
 ```
 
-**Add Item — Request:**
+**Add Item - Request:**
 ```json
 { "productId": "p1", "quantity": 2 }
 ```
 
-**Cart View — Response:**
+**Cart View - Response:**
 ```json
 {
   "cartId": "...",
@@ -260,8 +260,8 @@ All monetary values are in **cents** (e.g. `7999` = $79.99).
 ```
 
 **Errors:**
-- `400` — empty cart, invalid discount code, or already-used code
-- `404` — cart not found
+- `400` - empty cart, invalid discount code, or already-used code
+- `404` - cart not found
 
 ---
 
@@ -274,12 +274,12 @@ All monetary values are in **cents** (e.g. `7999` = $79.99).
 | POST | `/api/admin/discount/generate` | Generate a discount code (if condition met) |
 | GET | `/api/admin/stats` | Aggregate statistics |
 
-**Update Config — Request:**
+**Update Config - Request:**
 ```json
 { "nthOrder": 3, "discountPercent": 20 }
 ```
 
-**Generate Discount — Response `201`:**
+**Generate Discount - Response `201`:**
 ```json
 {
   "code": "SAVE10-A3X9",
@@ -292,7 +292,7 @@ All monetary values are in **cents** (e.g. `7999` = $79.99).
 
 > The endpoint returns `409` if the last order is not a qualifying Nth order, or if a code was already generated for the same order number.
 
-**Stats — Response:**
+**Stats - Response:**
 ```json
 {
   "totalOrders": 12,
@@ -314,10 +314,10 @@ All monetary values are in **cents** (e.g. `7999` = $79.99).
 
 ---
 
-## Discount System — How It Works
+## Discount System - How It Works
 
 1. **Configure** the system: `PATCH /api/admin/config` with `{ "nthOrder": 5, "discountPercent": 10 }`
-2. **Customers shop** — orders accumulate
+2. **Customers shop** - orders accumulate
 3. **After every Nth order**, an admin calls `POST /api/admin/discount/generate`
 4. The endpoint checks that `totalOrders % nthOrder === 0` and no code exists for that order
 5. A unique code (`SAVE10-XXXX`) is generated and stored
@@ -333,12 +333,12 @@ Import `postman/ecommerce.postman_collection.json` into Postman.
 The collection includes a pre-request script on **Create Cart** that automatically saves `cartId` as a collection variable, so the full flow can be run sequentially without copy-pasting IDs.
 
 **Recommended flow:**
-1. `GET /api/products` — see available products
-2. `POST /api/cart` — creates cart, saves `cartId`
-3. `POST /api/cart/{{cartId}}/items` — add products
-4. `PATCH /api/admin/config` — set `nthOrder` to `1` for quick testing
-5. `POST /api/orders/checkout` — place order (without code)
-6. `POST /api/admin/discount/generate` — generate a code
+1. `GET /api/products` - see available products
+2. `POST /api/cart` - creates cart, saves `cartId`
+3. `POST /api/cart/{{cartId}}/items` - add products
+4. `PATCH /api/admin/config` - set `nthOrder` to `1` for quick testing
+5. `POST /api/orders/checkout` - place order (without code)
+6. `POST /api/admin/discount/generate` - generate a code
 7. Repeat steps 2–3, then `POST /api/orders/checkout` with the code
 
 ---

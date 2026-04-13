@@ -71,7 +71,7 @@ export function useCart() {
       const oldCartId = cartId;
       setCartId(null);
       if (oldCartId) queryClient.removeQueries({ queryKey: ['cart', oldCartId] });
-      // Stock decremented on backend after checkout — refresh product list
+      // Stock decremented on backend after checkout - refresh product list
       queryClient.invalidateQueries({ queryKey: ['products'] });
     },
   });

@@ -1,5 +1,5 @@
 /**
- * Cart service — all business logic for cart management.
+ * Cart service - all business logic for cart management.
  *
  * Services are pure functions that operate on the store and throw AppError
  * for domain-level errors. They have no knowledge of HTTP (no req/res).
@@ -47,7 +47,7 @@ export function getCart(cartId: string): Cart {
  * - Quantity must be a positive integer.
  * - Product must exist in the store.
  * - Requested quantity (existing + new) must not exceed available stock.
- *   Stock is checked against current inventory, not reserved — acceptable for
+ *   Stock is checked against current inventory, not reserved - acceptable for
  *   this in-memory assignment where there is no concurrent access.
  *
  * @throws {AppError} 400 if quantity is invalid or stock is insufficient.
@@ -79,7 +79,7 @@ export function addItemToCart(
   }
 
   if (existing) {
-    // Increment in place — preserves the original unitPrice snapshot.
+    // Increment in place - preserves the original unitPrice snapshot.
     existing.quantity = newQuantity;
   } else {
     // Snapshot the price at add-time so subsequent price changes don't
